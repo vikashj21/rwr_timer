@@ -94,12 +94,8 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   text-transform: uppercase; color: var(--muted); padding: 0;
   text-align: center; width: 100%;
 }
-#team {
-  width: 100%; padding: 16px 18px; font-family: var(--f-display); font-weight: 700; text-align: center;
-  font-size: clamp(24px, 4vw, 34px); border: 2px solid var(--ink); border-radius: 10px;
-  background: var(--paper);
-}
-#team::placeholder { color: #a3a8b5; font-weight: 500; }
+/* Team buttons: the six Task 2 teams, three per row (about 245 px each on an 11" iPad). */
+.seg-teams .big { font-size: 24px; letter-spacing: 0.02em; }
 .error { margin: 0; color: var(--stop); font-weight: 500; text-align: center; }
 
 .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -297,11 +293,24 @@ fieldset[disabled] .seg label { opacity: 0.4; cursor: not-allowed; }
     </header>
 
     <form id="setupForm" novalidate>
-      <div class="field">
-        <label for="team" class="label">Team name</label>
-        <input id="team" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="60" placeholder="Type the team name">
-        <p class="error" id="teamError" hidden>Type a team name to start the run.</p>
-      </div>
+      <fieldset class="field">
+        <legend class="label">Team</legend>
+        <div class="seg seg-teams">
+          <input type="radio" name="team" id="tmSKIN" value="SKIN">
+          <label for="tmSKIN"><span class="big">SKIN</span></label>
+          <input type="radio" name="team" id="tmEVOLVE" value="EVOLVE">
+          <label for="tmEVOLVE"><span class="big">EVOLVE</span></label>
+          <input type="radio" name="team" id="tmRWRUMI" value="RWRUMI">
+          <label for="tmRWRUMI"><span class="big">RWRUMI</span></label>
+          <input type="radio" name="team" id="tmIMITATE" value="IMITATE">
+          <label for="tmIMITATE"><span class="big">IMITATE</span></label>
+          <input type="radio" name="team" id="tmFAST" value="FAST">
+          <label for="tmFAST"><span class="big">FAST</span></label>
+          <input type="radio" name="team" id="tmCROSS" value="CROSS">
+          <label for="tmCROSS"><span class="big">CROSS</span></label>
+        </div>
+        <p class="error" id="teamError" hidden>Pick a team to start the run.</p>
+      </fieldset>
 
       <fieldset class="field">
         <legend class="label">Subtask</legend>
@@ -442,6 +451,7 @@ fieldset[disabled] .seg label { opacity: 0.4; cursor: not-allowed; }
   // ---------- setup ----------
   const checkedStr = (name) => form.querySelector(`input[name="${name}"]:checked`).value;
   const checked = (name) => Number(checkedStr(name));
+  const teamNow = () => { const el = form.querySelector('input[name="team"]:checked'); return el ? el.value : ""; };
   const setRadio = (name, v) => { const el = form.querySelector(`input[name="${name}"][value="${v}"]`); if (el) el.checked = true; };
   const fmt = (ms) => {
     const s = Math.max(0, Math.ceil(ms / 1000));
@@ -449,7 +459,7 @@ fieldset[disabled] .seg label { opacity: 0.4; cursor: not-allowed; }
   };
 
   function updateSummary() {
-    const t = $("team").value.trim();
+    const t = teamNow();
     const sub = checkedStr("subtask"), pres = isPres(sub);
     $("sumTeam").textContent = t || "No team yet";
     $("sumSub").textContent = pres ? "Presentation" : isBonus(sub) ? "Bonus subtask" : "Subtask " + sub;
@@ -495,7 +505,7 @@ fieldset[disabled] .seg label { opacity: 0.4; cursor: not-allowed; }
   form.addEventListener("change", updateSummary);
 
   const saved = store.get("rwr-timer-t2-team");
-  if (saved) $("team").value = saved;
+  if (saved) setRadio("team", saved);
   const savedSub = store.get("rwr-timer-t2-subtask");
   if (savedSub) setRadio("subtask", savedSub);
   applyDefaultTimer();
@@ -503,8 +513,8 @@ fieldset[disabled] .seg label { opacity: 0.4; cursor: not-allowed; }
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    const team = $("team").value.trim();
-    if (!team) { $("teamError").hidden = false; $("team").focus(); return; }
+    const team = teamNow();
+    if (!team) { $("teamError").hidden = false; form.querySelector('input[name="team"]').focus(); return; }
     S.team = team; S.subtask = checkedStr("subtask"); S.run = checked("run");
     S.durMs = durMs();
     if (S.durMs <= 0) { $("timeError").hidden = false; $("cMin").focus(); return; }
