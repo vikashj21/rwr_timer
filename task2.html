@@ -423,7 +423,9 @@ fieldset[disabled] .seg label { opacity: 0.4; cursor: not-allowed; }
   const isPres = (sub) => sub === "p";
   const isBonus = (sub) => sub === "b";
   const RUNS = 6;
-  const WARN_MS = 30000, STOP_MS = 10000;
+  // Orange / red in the last seconds: 10 s / 5 s for runs up to 1 min (the 30 s runs), 30 s / 10 s for longer timers (the 5 min presentation).
+  const warnMs = () => (S.durMs <= 60000 ? 10000 : 30000);
+  const stopMs = () => (S.durMs <= 60000 ? 5000 : 10000);
   const $ = (id) => document.getElementById(id);
   const form = $("setupForm"), setup = $("setup"), run = $("run");
 
@@ -573,8 +575,8 @@ fieldset[disabled] .seg label { opacity: 0.4; cursor: not-allowed; }
     run.classList.toggle("pre", pre);
     run.classList.toggle("done", S.done);
     run.classList.toggle("paused", !S.running && !S.done);
-    run.classList.toggle("stop", !pre && !S.done && rem <= STOP_MS);
-    run.classList.toggle("warn", !pre && !S.done && rem > STOP_MS && rem <= WARN_MS);
+    run.classList.toggle("stop", !pre && !S.done && rem <= stopMs());
+    run.classList.toggle("warn", !pre && !S.done && rem > stopMs() && rem <= warnMs());
 
     $("dStatus").textContent = S.done ? "Time’s up" : !S.running ? "Paused" : pre ? "Get ready" : "Running";
     $("bPause").textContent = S.done ? "Run again" : S.running ? "Pause" : "Resume";
