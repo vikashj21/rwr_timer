@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RWR Task 1 Timer</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: setup = one left-aligned form column; run screen = full-height grid:
+   team name (25%) / subtask + run band / countdown (fills) / small controls.
+   Deliberately single-theme: black on white, as requested for the projector/iPad. */
+:root {
+  --paper: #ffffff;
+  --ink: #0b0c0f;
+  --muted: #5b606b;
+  --line: #d8dadf;
+  --chip: #f3f4f6;
+  --accent: #3d4450;      /* graphite: a soft dark blue-grey, distinct from the black Start button */
+  --accent-ink: #ffffff;
+  --warn: #b35900;
+  --stop: #c8102e;
+  --stop-ink: #ffffff;
+  --f-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-digits: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+/* ---------- Setup ---------- */
+.setup {
+  min-height: 100%;
+  /* Centre the form vertically when it fits on screen; taller content just starts at the top and scrolls. */
+  display: grid; align-content: center;
+  padding-block: clamp(24px, 6vh, 64px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.setup-inner { width: 100%; max-width: 760px; margin: 0 auto; display: grid; gap: 32px; }
+/* Setup page is centred: header, labels, typed team name, summary and hint. */
+.setup-head { display: grid; gap: 22px; }
+.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; }
+.head-text { min-width: 0; text-align: center; display: grid; gap: 4px; }
+/* Logo lockup: SRL | ETH, shared by the setup header and the run screen. */
+.lockup { display: flex; align-items: center; gap: clamp(12px, 1.6vw, 20px); min-width: 0; }
+.lockup img { display: block; height: auto; min-width: 0; }
+.lockup .sep { flex: none; width: 1.5px; align-self: stretch; background: var(--ink); opacity: 0.55; }
+.lockup-setup .lk-srl { width: 140px; }
+.lockup-setup .lk-eth { width: 120px; }
+@media (max-width: 480px) { .lockup-setup .lk-srl { width: 104px; } .lockup-setup .lk-eth { width: 88px; } }
+/* Task tabs: each task is its own page (task1.html, task2.html); index.html opens Task 2. */
+.task-tabs { display: flex; justify-content: center; }
+.task-tabs .tabs { display: inline-flex; gap: 4px; padding: 4px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--chip); }
+.task-tabs a {
+  min-width: 120px; padding: 8px 22px; border-radius: 99px; text-align: center; text-decoration: none;
+  color: var(--muted); font-family: var(--f-display); font-weight: 700; font-size: 17px;
+  transition: background-color .12s, color .12s;
+}
+.task-tabs a:hover { color: var(--ink); }
+.task-tabs a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+.cube-logo { flex: none; width: clamp(42px, 6vw, 60px); height: auto; }
+/* One-line heading joined by an en dash; on phones the two parts stack and the dash is dropped. */
+.setup h1 {
+  margin: 0; text-align: center; font-weight: 700; color: var(--ink);
+  font-family: var(--f-display); font-size: clamp(24px, 4vw, 34px); line-height: 1.2;
+}
+.hl-main, .hl-sub { white-space: nowrap; }
+@media (max-width: 560px) { .hl-main, .hl-sub { display: block; } .hl-sep { display: none; } }
+form { display: grid; gap: 28px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.field { display: grid; gap: 10px; }
+.label {
+  font-weight: 600; font-size: 13px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted); padding: 0;
+  text-align: center; width: 100%;
+}
+#team {
+  width: 100%; padding: 16px 18px; font-family: var(--f-display); font-weight: 700; text-align: center;
+  font-size: clamp(24px, 4vw, 34px); border: 2px solid var(--ink); border-radius: 10px;
+  background: var(--paper);
+}
+#team::placeholder { color: #a3a8b5; font-weight: 500; }
+.error { margin: 0; color: var(--stop); font-weight: 500; text-align: center; }
+
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label {
+  display: grid; gap: 2px; align-content: center; justify-items: center; text-align: center;
+  min-height: 72px; padding: 12px 14px;
+  border: 2px solid var(--line); border-radius: 10px; background: var(--chip);
+  cursor: pointer; user-select: none; -webkit-user-select: none;
+  transition: border-color .12s, background-color .12s, color .12s;
+}
+.seg label:hover { border-color: var(--muted); }
+.seg .big { font-family: var(--f-display); font-weight: 700; font-size: 26px; line-height: 1.1; }
+.seg .sub { font-size: 13px; color: var(--muted); line-height: 1.25; }
+.seg input:checked + label { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.seg input:checked + label .sub { color: rgba(255,255,255,0.82); }
+.seg input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.summary {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px;
+  padding: 14px 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.summary b { font-family: var(--f-display); font-size: 18px; }
+.summary .dot { color: var(--line); }
+#sumRunWrap { display: contents; } /* children join the flex row so the gap stays even */
+.start {
+  width: 100%; min-height: 64px; border: 0; border-radius: 12px; cursor: pointer;
+  background: var(--ink); color: var(--paper);
+  font-family: var(--f-display); font-weight: 700; font-size: 22px; letter-spacing: 0.01em;
+}
+.start:active { transform: translateY(1px); }
+.hint { margin: 0; color: var(--muted); font-size: 13px; text-align: center; }
+.hint kbd {
+  font-family: var(--f-digits); font-size: 12px; padding: 1px 6px;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--chip);
+}
+@media (hover: none) { .hint { display: none; } }
+.seg-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.seg .big.word { font-size: 20px; overflow-wrap: anywhere; }
+fieldset[disabled] .seg label { opacity: 0.4; cursor: not-allowed; }
+.custom-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+  padding: 14px 16px; border: 2px solid var(--accent); border-radius: 10px; background: var(--chip);
+}
+.custom-row input {
+  width: 2.4em; padding: 6px 4px; text-align: center;
+  font-family: var(--f-digits); font-weight: 700; font-size: 34px; font-variant-numeric: tabular-nums;
+  border: 2px solid var(--ink); border-radius: 8px; background: var(--paper);
+}
+.custom-row .unit { color: var(--muted); font-weight: 600; }
+.custom-row .colon { font-family: var(--f-digits); font-weight: 700; font-size: 30px; padding-inline: 4px; }
+.pre-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; color: var(--ink); }
+.pre-row input[type="checkbox"] { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.pre-row label { font-weight: 500; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.pre-row #preSec {
+  width: 2.6em; padding: 4px 2px; text-align: center; border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper);
+  font-family: var(--f-digits); font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums;
+}
+.pre-row #preSec:disabled { color: var(--muted); background: var(--chip); }
+.pre-row .unit { color: var(--muted); font-weight: 600; }
+#sumPreWrap { display: contents; }
+@media (max-width: 640px) { .seg-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) {
+  .seg label { min-height: 64px; padding: 10px; }
+  .seg .sub { font-size: 12px; }
+}
+
+/* ---------- Run screen ---------- */
+.run {
+  height: 100%;
+  display: grid;
+  grid-template-rows: 25% auto minmax(0, 1fr) auto;
+  background: var(--paper);
+}
+.band-team {
+  display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden;
+  padding-block: 2vh;
+  padding-left: max(16px, env(safe-area-inset-left, 0px), 3vw);
+  padding-right: max(16px, env(safe-area-inset-right, 0px), 3vw);
+  background: var(--paper); color: var(--ink);
+  border-bottom: 3px solid var(--ink);
+}
+.team-name {
+  margin: 0; display: inline-block; white-space: nowrap; text-align: center;
+  font-family: var(--f-display); font-weight: 700; line-height: 1.05; letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.band-task {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 16px;
+  padding-block: 2.2vh;
+  padding-left: max(16px, env(safe-area-inset-left, 0px), 3vw);
+  padding-right: max(16px, env(safe-area-inset-right, 0px), 3vw);
+  border-bottom: 1px solid var(--line);
+}
+.task { display: grid; gap: 2px; min-width: 0; }
+.task.right { text-align: right; justify-items: end; justify-self: end; }
+.lockup-run { align-self: center; justify-self: center; }
+.lockup-run .lk-srl { width: clamp(96px, 11vw, 160px); }
+.lockup-run .lk-eth { width: clamp(84px, 9.5vw, 136px); }
+@media (max-width: 700px) { .lockup-run { display: none; } .band-task { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.task .tag {
+  font-size: clamp(12px, 1.6vh, 16px); font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+}
+.task .val {
+  font-family: var(--f-display); font-weight: 700; line-height: 1;
+  font-size: clamp(30px, 7vh, 84px); font-variant-numeric: tabular-nums;
+}
+.task .of { color: var(--ink); font-weight: 500; }
+.task .val.word { font-size: clamp(26px, 5.5vh, 64px); }
+.task .name { font-size: clamp(14px, 2.2vh, 24px); color: var(--muted); font-weight: 500; }
+
+.band-timer {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2vh; min-height: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  transition: background-color .25s, color .25s;
+}
+.digits {
+  font-family: var(--f-digits); font-weight: 700; line-height: 0.95;
+  font-size: min(27vw, 34vh); font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+  color: var(--ink); transition: color .25s;
+}
+.status {
+  font-size: clamp(14px, 2.4vh, 26px); font-weight: 600; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
+}
+.bar {
+  width: min(88vw, 1100px); height: clamp(8px, 1.4vh, 14px);
+  background: var(--chip); border-radius: 99px; overflow: hidden;
+}
+.fill { height: 100%; width: 0%; background: var(--accent); border-radius: inherit; }
+
+.run.warn .digits { color: var(--warn); }
+.run.warn .fill { background: var(--warn); }
+.run.stop .digits { color: var(--stop); }
+.run.stop .fill { background: var(--stop); }
+.run.paused .digits { opacity: 0.35; }
+.run.pre .digits { color: var(--accent); }
+.run.done .band-timer { background: var(--stop); }
+.run.done .digits, .run.done .status { color: var(--stop-ink); opacity: 1; }
+.run.done .bar { background: rgba(255,255,255,0.3); }
+.run.done .fill { background: var(--stop-ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .run.paused .digits { animation: blink 1.6s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: 0.12; } }
+}
+
+.controls {
+  padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  border-top: 1px solid var(--line); background: var(--paper);
+}
+.controls .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.controls button {
+  min-height: 44px; padding: 8px 18px; border-radius: 99px; cursor: pointer;
+  border: 1.5px solid var(--line); background: var(--paper); color: var(--ink);
+  font-weight: 600; font-size: 15px;
+}
+.controls button:hover { border-color: var(--muted); }
+.controls button.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.controls button.armed { background: var(--stop); color: var(--stop-ink); border-color: var(--stop); }
+</style>
+</head>
+<body>
+
+<!-- ============ SETUP ============ -->
+<main id="setup" class="setup">
+  <div class="setup-inner">
+    <nav class="task-tabs" aria-label="Task">
+      <div class="tabs">
+        <a href="task1.html" aria-current="page">Task 1</a>
+        <a href="task2.html">Task 2</a>
+      </div>
+    </nav>
+    <header class="setup-head">
+      <div class="brand-row">
+        <div class="lockup lockup-setup">
+          <img class="lk-srl" src="assets/srl-logo.png" alt="Soft Robotics Laboratory">
+          <span class="sep" aria-hidden="true"></span>
+          <img class="lk-eth" src="assets/eth-logo.png" alt="ETH Zürich">
+        </div>
+        <img class="cube-logo" src="assets/hand-cube.png" alt="Real World Robotics">
+      </div>
+      <div class="head-text">
+        <h1><span class="hl-main">Real World Robotics</span><span class="hl-sep"> – </span><span class="hl-sub">Task 1 Showcase Day</span></h1>
+      </div>
+    </header>
+
+    <form id="setupForm" novalidate>
+      <div class="field">
+        <label for="team" class="label">Team name</label>
+        <input id="team" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="60" placeholder="Type the team name">
+        <p class="error" id="teamError" hidden>Type a team name to start the run.</p>
+      </div>
+
+      <fieldset class="field">
+        <legend class="label">Subtask</legend>
+        <div class="seg seg-4">
+          <input type="radio" name="subtask" id="stP" value="p">
+          <label for="stP"><span class="big word">Presentation</span></label>
+          <input type="radio" name="subtask" id="st1" value="1" checked>
+          <label for="st1"><span class="big">1</span><span class="sub">Proprioception</span></label>
+          <input type="radio" name="subtask" id="st2" value="2">
+          <label for="st2"><span class="big">2</span><span class="sub">Exteroception</span></label>
+          <input type="radio" name="subtask" id="st3" value="3">
+          <label for="st3"><span class="big">3</span><span class="sub">All axes (optional)</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="field" id="runField">
+        <legend class="label">Run</legend>
+        <div class="seg">
+          <input type="radio" name="run" id="run1" value="1" checked>
+          <label for="run1"><span class="big">Run 1</span></label>
+          <input type="radio" name="run" id="run2" value="2">
+          <label for="run2"><span class="big">Run 2</span></label>
+          <input type="radio" name="run" id="run3" value="3">
+          <label for="run3"><span class="big">Run 3</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend class="label">Timer</legend>
+        <div class="seg">
+          <input type="radio" name="dur" id="d1" value="1" checked>
+          <label for="d1"><span class="big">1 min</span></label>
+          <input type="radio" name="dur" id="d5" value="5">
+          <label for="d5"><span class="big">5 min</span></label>
+          <input type="radio" name="dur" id="dC" value="c">
+          <label for="dC"><span class="big">Custom</span></label>
+        </div>
+        <div class="custom-row" id="customRow" hidden>
+          <input id="cMin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="3" aria-label="Minutes" autocomplete="off">
+          <span class="unit">min</span>
+          <span class="colon" aria-hidden="true">:</span>
+          <input id="cSec" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="00" aria-label="Seconds" autocomplete="off">
+          <span class="unit">sec</span>
+        </div>
+        <p class="error" id="timeError" hidden>Set a custom time above 0:00 to start.</p>
+        <div class="pre-row">
+          <input type="checkbox" id="preOn">
+          <label for="preOn">Countdown before start</label>
+          <input id="preSec" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="5" aria-label="Countdown seconds" autocomplete="off">
+          <span class="unit">sec</span>
+        </div>
+      </fieldset>
+
+      <div class="summary" aria-live="polite">
+        <b id="sumTeam">No team yet</b><span class="dot">●</span>
+        <span id="sumSub">Subtask 1</span><span class="dot">●</span>
+        <span id="sumRunWrap"><span id="sumRun">Run 1</span><span class="dot">●</span></span>
+        <span id="sumDur">01:00</span>
+        <span id="sumPreWrap" hidden><span class="dot">●</span><span id="sumPre">5 s countdown</span></span>
+      </div>
+
+      <button type="submit" class="start" id="startBtn">Start run</button>
+      <p class="hint">On the run screen: <kbd>P</kbd> pause/resume · <kbd>R</kbd> restart · <kbd>N</kbd> next run · <kbd>E</kbd> edit setup · <kbd>F</kbd> fullscreen</p>
+    </form>
+  </div>
+</main>
+
+<!-- ============ RUN SCREEN ============ -->
+<section id="run" class="run" hidden>
+  <div class="band-team" id="teamBand"><h2 id="dTeam" class="team-name">Team</h2></div>
+
+  <div class="band-task">
+    <div class="task">
+      <span class="tag" id="dSubTag">Subtask</span>
+      <span class="val" id="dSub">1</span>
+      <span class="name" id="dSubName">Proprioception</span>
+    </div>
+    <div class="lockup lockup-run">
+      <img class="lk-srl" src="assets/srl-logo.png" alt="Soft Robotics Laboratory">
+      <span class="sep" aria-hidden="true"></span>
+      <img class="lk-eth" src="assets/eth-logo.png" alt="ETH Zürich">
+    </div>
+    <div class="task right">
+      <span class="tag" id="dRunTag">Run</span>
+      <span class="val" id="dRunVal"><span id="dRun">1</span><span class="of"> / 3</span></span>
+      <span class="name" id="dDur">1 min</span>
+    </div>
+  </div>
+
+  <div class="band-timer">
+    <div class="digits" id="dTime" role="timer" aria-live="off">01:00</div>
+    <div class="status" id="dStatus">Running</div>
+    <div class="bar" aria-hidden="true"><div class="fill" id="dBar"></div></div>
+  </div>
+
+  <div class="controls">
+    <nav class="buttons" aria-label="Run controls">
+      <button type="button" id="bPause" class="primary">Pause</button>
+      <button type="button" id="bRestart">Restart</button>
+      <button type="button" id="bNext">Next run</button>
+      <button type="button" id="bEdit">Edit setup</button>
+      <button type="button" id="bSound">Sound on</button>
+      <button type="button" id="bFs">Fullscreen</button>
+    </nav>
+  </div>
+</section>
+
+<script>
+(() => {
+  const SUBTASKS = { 1: "Proprioception", 2: "Exteroception", 3: "All-axis rotation", p: "Presentation" };
+  // Default timer (minutes) applied when a subtask is selected; it can still be changed by hand afterwards.
+  const DEFAULT_MIN = { 1: 1, 2: 1, 3: 1, p: 5 };
+  const isPres = (sub) => sub === "p";
+  const WARN_MS = 30000, STOP_MS = 10000;
+  const $ = (id) => document.getElementById(id);
+  const form = $("setupForm"), setup = $("setup"), run = $("run");
+
+  // phase: "pre" = optional countdown before the run, "main" = the run timer itself.
+  const S = { team: "", subtask: "1", run: 1, durMs: 60000, preMs: 0, phase: "main", lastPreSec: null, remaining: 60000, endAt: 0, running: false, done: false };
+  let ticker = 0, audio = null, wakeLock = null, sound = true;
+
+  // ---------- storage (per-device convenience only) ----------
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  // ---------- setup ----------
+  const checkedStr = (name) => form.querySelector(`input[name="${name}"]:checked`).value;
+  const checked = (name) => Number(checkedStr(name));
+  const setRadio = (name, v) => { const el = form.querySelector(`input[name="${name}"][value="${v}"]`); if (el) el.checked = true; };
+  const fmt = (ms) => {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  };
+
+  function updateSummary() {
+    const t = $("team").value.trim();
+    const sub = checkedStr("subtask"), pres = isPres(sub);
+    $("sumTeam").textContent = t || "No team yet";
+    $("sumSub").textContent = pres ? "Presentation" : "Subtask " + sub;
+    $("sumRun").textContent = "Run " + checked("run");
+    $("sumRunWrap").hidden = pres;
+    $("runField").disabled = pres;
+    $("startBtn").textContent = pres ? "Start presentation" : "Start run";
+    $("customRow").hidden = checkedStr("dur") !== "c";
+    $("sumDur").textContent = fmt(durMs());
+    $("sumPreWrap").hidden = !$("preOn").checked;
+    $("sumPre").textContent = preSecs() + " s countdown";
+    if (t) $("teamError").hidden = true;
+    if (durMs() > 0) $("timeError").hidden = true;
+  }
+
+  // ---------- timer length: 1 min, 5 min or custom mm:ss ----------
+  const two = (n) => String(n).padStart(2, "0");
+  const digits = (el) => parseInt(el.value, 10) || 0;
+  const customMs = () => (digits($("cMin")) * 60 + Math.min(59, digits($("cSec")))) * 1000;
+  const durMs = () => (checkedStr("dur") === "c" ? customMs() : checked("dur") * 60000);
+  const durLabel = (ms) => { const t = Math.round(ms / 1000), m = Math.floor(t / 60), s = t % 60; return s ? `${m}:${two(s)} min` : `${m} min`; };
+  ["cMin", "cSec"].forEach((id) => {
+    const el = $(id);
+    el.addEventListener("input", () => { el.value = el.value.replace(/\D/g, "").slice(0, 2); });
+    el.addEventListener("focus", () => el.select());
+    el.addEventListener("blur", () => { el.value = id === "cSec" ? two(Math.min(59, digits(el))) : String(digits(el)); updateSummary(); });
+  });
+  $("dC").addEventListener("change", () => { $("customRow").hidden = false; $("cMin").focus(); });
+  const savedCustom = (store.get("rwr-timer-custom") || "").split(":");
+  if (savedCustom.length === 2) { $("cMin").value = String(parseInt(savedCustom[0], 10) || 0); $("cSec").value = two(Math.min(59, parseInt(savedCustom[1], 10) || 0)); }
+  // ---------- optional countdown before start (1–60 s) ----------
+  const preSecs = () => Math.min(60, Math.max(1, digits($("preSec")) || 1));
+  const preMs = () => ($("preOn").checked ? preSecs() * 1000 : 0);
+  $("preSec").addEventListener("input", () => { $("preSec").value = $("preSec").value.replace(/\D/g, "").slice(0, 2); $("preOn").checked = true; });
+  $("preSec").addEventListener("focus", () => $("preSec").select());
+  $("preSec").addEventListener("blur", () => { $("preSec").value = String(preSecs()); updateSummary(); });
+  const savedPre = (store.get("rwr-timer-pre") || "").split(":");
+  if (savedPre.length === 2) { $("preOn").checked = savedPre[0] === "1"; $("preSec").value = String(Math.min(60, Math.max(1, parseInt(savedPre[1], 10) || 5))); }
+
+  function applyDefaultTimer() { setRadio("dur", DEFAULT_MIN[checkedStr("subtask")] || 1); }
+  form.querySelectorAll('input[name="subtask"]').forEach((r) => r.addEventListener("change", applyDefaultTimer));
+  form.addEventListener("input", updateSummary);
+  form.addEventListener("change", updateSummary);
+
+  const saved = store.get("rwr-timer-team");
+  if (saved) $("team").value = saved;
+  const savedSub = store.get("rwr-timer-subtask");
+  if (savedSub) setRadio("subtask", savedSub);
+  applyDefaultTimer();
+  updateSummary();
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const team = $("team").value.trim();
+    if (!team) { $("teamError").hidden = false; $("team").focus(); return; }
+    S.team = team; S.subtask = checkedStr("subtask"); S.run = checked("run");
+    S.durMs = durMs();
+    if (S.durMs <= 0) { $("timeError").hidden = false; $("cMin").focus(); return; }
+    if (checkedStr("dur") === "c") store.set("rwr-timer-custom", digits($("cMin")) + ":" + Math.min(59, digits($("cSec"))));
+    S.preMs = preMs();
+    store.set("rwr-timer-pre", ($("preOn").checked ? "1" : "0") + ":" + preSecs());
+    store.set("rwr-timer-team", team); store.set("rwr-timer-subtask", String(S.subtask));
+    unlockAudio();
+    showRun();
+    restart();
+  });
+
+  // ---------- run screen ----------
+  function showRun() {
+    const pres = isPres(S.subtask);
+    $("dTeam").textContent = S.team;
+    $("dSubTag").textContent = pres ? "Session" : "Subtask";
+    $("dSub").textContent = pres ? "Presentation" : S.subtask;
+    $("dSub").classList.toggle("word", pres);
+    $("dSubName").textContent = pres ? "" : SUBTASKS[S.subtask];
+    $("dSubName").hidden = pres;
+    $("dRunTag").textContent = pres ? "Timer" : "Run";
+    $("dRunVal").hidden = pres;
+    $("dRun").textContent = S.run;
+    $("dDur").textContent = durLabel(S.durMs);
+    $("bNext").hidden = pres;
+    setup.hidden = true; run.hidden = false;
+    enterFullscreen();
+    requestWake();
+    fitTeam();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTeam);
+  }
+
+  function showSetup() {
+    stopTicker(); S.running = false;
+    disarmAll();
+    run.hidden = true; setup.hidden = false;
+    setRadio("run", S.run); updateSummary();
+    releaseWake();
+    window.scrollTo(0, 0);
+  }
+
+  function remainingNow() { return S.running ? S.endAt - Date.now() : S.remaining; }
+
+  function render() {
+    let rem = remainingNow();
+    // Countdown finished: hand over to the run timer without losing the overshoot.
+    if (S.running && S.phase === "pre" && rem <= 0) {
+      S.phase = "main"; S.endAt += S.durMs; S.remaining = S.durMs; rem = remainingNow();
+      beep(1175, 0.45, 0);
+    }
+    if (S.running && S.phase === "main" && rem <= 0) {
+      S.running = false; S.done = true; S.remaining = 0; rem = 0;
+      stopTicker(); finalBeep();
+    }
+    const pre = S.phase === "pre";
+    if (pre) {
+      const secs = Math.max(1, Math.ceil(rem / 1000));
+      if (S.running && secs !== S.lastPreSec) { S.lastPreSec = secs; beep(660, 0.12, 0); }
+      $("dTime").textContent = String(secs);
+      $("dBar").style.width = "0%";
+    } else {
+      $("dTime").textContent = fmt(rem);
+      const frac = S.durMs ? 1 - Math.max(0, rem) / S.durMs : 1;
+      $("dBar").style.width = (Math.min(1, Math.max(0, frac)) * 100).toFixed(2) + "%";
+    }
+
+    run.classList.toggle("pre", pre);
+    run.classList.toggle("done", S.done);
+    run.classList.toggle("paused", !S.running && !S.done);
+    run.classList.toggle("stop", !pre && !S.done && rem <= STOP_MS);
+    run.classList.toggle("warn", !pre && !S.done && rem > STOP_MS && rem <= WARN_MS);
+
+    $("dStatus").textContent = S.done ? "Time’s up" : !S.running ? "Paused" : pre ? "Get ready" : "Running";
+    $("bPause").textContent = S.done ? "Run again" : S.running ? "Pause" : "Resume";
+    document.title = S.done ? "Time’s up · " + S.team : (pre ? "Starting in " + $("dTime").textContent : fmt(rem)) + " · " + S.team;
+  }
+
+  function startTicker() { stopTicker(); ticker = setInterval(render, 100); }
+  function stopTicker() { if (ticker) clearInterval(ticker); ticker = 0; document.title = "RWR Task 1 Timer"; }
+
+  function restart() {
+    S.done = false; S.lastPreSec = null;
+    S.phase = S.preMs > 0 ? "pre" : "main";
+    const ms = S.phase === "pre" ? S.preMs : S.durMs;
+    S.remaining = ms; S.endAt = Date.now() + ms; S.running = true;
+    startTicker(); render();
+  }
+  function togglePause() {
+    if (S.done) { restart(); return; }
+    if (S.running) { S.remaining = S.endAt - Date.now(); S.running = false; stopTicker(); }
+    else { S.endAt = Date.now() + S.remaining; S.running = true; startTicker(); }
+    render();
+  }
+  function nextRun() { S.run = Math.min(3, S.run + 1); showSetup(); }
+
+  // Destructive buttons need a second tap while the clock is running, so a stray touch can't end a demo.
+  const armTimers = {};
+  function guarded(btn, label, action) {
+    btn.addEventListener("click", () => {
+      if (!S.running || btn.classList.contains("armed")) { disarm(btn, label); action(); return; }
+      btn.classList.add("armed"); btn.textContent = "Tap again";
+      armTimers[btn.id] = setTimeout(() => disarm(btn, label), 2500);
+    });
+    btn.dataset.label = label;
+  }
+  function disarm(btn, label) { clearTimeout(armTimers[btn.id]); btn.classList.remove("armed"); btn.textContent = label; }
+  function disarmAll() { run.querySelectorAll("button.armed").forEach((b) => disarm(b, b.dataset.label)); }
+
+  $("bPause").addEventListener("click", togglePause);
+  guarded($("bRestart"), "Restart", restart);
+  guarded($("bNext"), "Next run", nextRun);
+  guarded($("bEdit"), "Edit setup", showSetup);
+  $("bSound").addEventListener("click", () => {
+    sound = !sound; $("bSound").textContent = sound ? "Sound on" : "Sound off";
+    if (sound) { unlockAudio(); beep(660, 0.12, 0); }
+  });
+  $("bFs").addEventListener("click", () => (isFullscreen() ? exitFullscreen() : enterFullscreen()));
+  // Drop focus after a tap/click so a later key press can't re-trigger the last button.
+  run.querySelectorAll(".controls button").forEach((b) => b.addEventListener("click", () => b.blur()));
+
+  document.addEventListener("keydown", (e) => {
+    if (run.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (e.repeat) return; // holding a key must not toggle over and over
+    if (k === "p") togglePause();
+    else if (k === "r") restart();
+    else if (k === "n" && !isPres(S.subtask)) nextRun();
+    else if (k === "e") showSetup();
+    else if (k === "f") isFullscreen() ? exitFullscreen() : enterFullscreen();
+  });
+
+  // ---------- fit the team name into the top 25% ----------
+  function fitTeam() {
+    if (run.hidden) return;
+    const el = $("dTeam"), box = $("teamBand"), cs = getComputedStyle(box);
+    // Floor to whole pixels: scrollWidth/offsetWidth are rounded integers, so a fractional limit never "fits".
+    const W = Math.floor(box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+    const H = Math.floor(box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom));
+    if (W <= 0 || H <= 0) return;
+
+    const search = (fits) => {
+      let lo = 8, hi = Math.max(9, H);
+      for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; el.style.fontSize = mid + "px"; fits() ? (lo = mid) : (hi = mid); }
+      el.style.fontSize = Math.floor(lo) + "px"; return lo;
+    };
+    // One line first; if that makes the name small, allow it to wrap onto two lines.
+    el.style.whiteSpace = "nowrap"; el.style.width = "auto";
+    const one = search(() => el.offsetWidth <= W && el.offsetHeight <= H);
+    if (one < H * 0.42 && /\s/.test(S.team)) {
+      el.style.whiteSpace = "normal"; el.style.width = W + "px";
+      const two = search(() => el.scrollWidth <= W && el.scrollHeight <= H);
+      if (two <= one) { el.style.whiteSpace = "nowrap"; el.style.width = "auto"; el.style.fontSize = Math.floor(one) + "px"; }
+    }
+  }
+  let rt = 0;
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(fitTeam, 60); });
+
+  // ---------- fullscreen, wake lock, audio (all optional) ----------
+  const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function enterFullscreen() {
+    const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
+    if (!f || isFullscreen()) return;
+    try { const p = f.call(d); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  }
+  function exitFullscreen() {
+    const f = document.exitFullscreen || document.webkitExitFullscreen;
+    try { const p = f && f.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  }
+  if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $("bFs").hidden = true;
+  ["fullscreenchange", "webkitfullscreenchange"].forEach((ev) =>
+    document.addEventListener(ev, () => { $("bFs").textContent = isFullscreen() ? "Exit fullscreen" : "Fullscreen"; setTimeout(fitTeam, 80); }));
+
+  async function requestWake() {
+    try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch (e) { wakeLock = null; }
+  }
+  function releaseWake() { try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null; }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !run.hidden) { requestWake(); render(); }
+  });
+
+  function unlockAudio() {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+    } catch (e) { audio = null; }
+  }
+  function beep(freq, dur, at) {
+    if (!audio || !sound) return;
+    const t = audio.currentTime + at, o = audio.createOscillator(), g = audio.createGain();
+    o.type = "square"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.25, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function finalBeep() { beep(880, 0.22, 0); beep(880, 0.22, 0.35); beep(880, 0.22, 0.7); beep(1175, 0.7, 1.05); }
+})();
+</script>
+</body>
+</html>
