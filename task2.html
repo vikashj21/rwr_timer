@@ -167,6 +167,28 @@ fieldset[disabled] .seg label { opacity: 0.4; cursor: not-allowed; }
   .seg label { min-height: 64px; padding: 10px; }
   .seg .sub { font-size: 12px; }
 }
+/* Short, wide screens (11" iPad in landscape, laptops): the whole setup fits on one screen without scrolling.
+   Wider form, logos + heading on one row, six teams in one row, tighter spacing; buttons stay at least 56 px tall. */
+@media (min-width: 1000px) and (max-height: 900px) {
+  .setup { padding-block: 14px; }
+  .setup-inner { max-width: 1100px; gap: 14px; }
+  .task-tabs a { padding: 6px 20px; font-size: 16px; }
+  .setup-head { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; }
+  .brand-row { display: contents; }
+  .lockup-setup { grid-column: 1; grid-row: 1; }
+  .head-text { grid-column: 2; grid-row: 1; }
+  .cube-logo { grid-column: 3; grid-row: 1; width: 44px; }
+  .lockup-setup .lk-srl { width: 116px; }
+  .lockup-setup .lk-eth { width: 100px; }
+  .setup h1 { font-size: 26px; }
+  form { gap: 12px; }
+  .field { gap: 6px; }
+  .seg label { min-height: 56px; padding: 8px 10px; }
+  .seg-teams { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .custom-row { padding: 8px 16px; }
+  .summary { padding: 8px 16px; }
+  .start { min-height: 56px; }
+}
 
 /* ---------- Run screen ---------- */
 .run {
