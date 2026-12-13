@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RWR Task X Timer</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Task X: one session per team, run as three stages in a row:
+   Swap (5 min, to change over the demo) -> Presentation (10 min) -> Q&A (5 min).
+   Same look as task2.html: black on white for the projector/iPad. */
+:root {
+  --paper: #ffffff;
+  --ink: #0b0c0f;
+  --muted: #5b606b;
+  --line: #d8dadf;
+  --chip: #f3f4f6;
+  --accent: #3d4450;
+  --accent-ink: #ffffff;
+  --warn: #b35900;
+  --stop: #c8102e;
+  --stop-ink: #ffffff;
+  --f-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-digits: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+/* ---------- Setup ---------- */
+.setup {
+  min-height: 100%;
+  display: grid; align-content: center;
+  padding-block: clamp(24px, 6vh, 64px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.setup-inner { width: 100%; max-width: 760px; margin: 0 auto; display: grid; gap: 32px; }
+.setup-head { display: grid; gap: 22px; }
+.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; }
+.head-text { min-width: 0; text-align: center; display: grid; gap: 4px; }
+.lockup { display: flex; align-items: center; gap: clamp(12px, 1.6vw, 20px); min-width: 0; }
+.lockup img { display: block; height: auto; min-width: 0; }
+.lockup .sep { flex: none; width: 1.5px; align-self: stretch; background: var(--ink); opacity: 0.55; }
+.lockup-setup .lk-srl { width: 140px; }
+.lockup-setup .lk-eth { width: 120px; }
+@media (max-width: 480px) { .lockup-setup .lk-srl { width: 104px; } .lockup-setup .lk-eth { width: 88px; } }
+.task-tabs { display: flex; justify-content: center; }
+.task-tabs .tabs { display: inline-flex; gap: 4px; padding: 4px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--chip); }
+.task-tabs a {
+  min-width: 120px; padding: 8px 22px; border-radius: 99px; text-align: center; text-decoration: none;
+  color: var(--muted); font-family: var(--f-display); font-weight: 700; font-size: 17px;
+  transition: background-color .12s, color .12s;
+}
+.task-tabs a:hover { color: var(--ink); }
+.task-tabs a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+@media (max-width: 480px) { .task-tabs a { min-width: 0; padding-inline: 16px; } }
+.cube-logo { flex: none; width: clamp(42px, 6vw, 60px); height: auto; }
+.setup h1 {
+  margin: 0; text-align: center; font-weight: 700; color: var(--ink);
+  font-family: var(--f-display); font-size: clamp(24px, 4vw, 34px); line-height: 1.2;
+}
+.hl-main, .hl-sub { white-space: nowrap; }
+@media (max-width: 560px) { .hl-main, .hl-sub { display: block; } .hl-sep { display: none; } }
+form { display: grid; gap: 28px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.field { display: grid; gap: 10px; }
+.label {
+  font-weight: 600; font-size: 13px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted); padding: 0;
+  text-align: center; width: 100%;
+}
+.seg-teams .big { font-size: 24px; letter-spacing: 0.02em; }
+.error { margin: 0; color: var(--stop); font-weight: 500; text-align: center; }
+
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label {
+  display: grid; gap: 2px; align-content: center; justify-items: center; text-align: center;
+  min-height: 72px; padding: 12px 14px;
+  border: 2px solid var(--line); border-radius: 10px; background: var(--chip);
+  cursor: pointer; user-select: none; -webkit-user-select: none;
+  transition: border-color .12s, background-color .12s, color .12s;
+}
+.seg label:hover { border-color: var(--muted); }
+.seg .big { font-family: var(--f-display); font-weight: 700; font-size: 26px; line-height: 1.1; }
+.seg .big.word { font-size: 22px; overflow-wrap: anywhere; }
+.seg .sub { font-size: 13px; color: var(--muted); line-height: 1.25; }
+.seg input:checked + label { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.seg input:checked + label .sub { color: rgba(255,255,255,0.82); }
+.seg input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.summary {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px;
+  padding: 14px 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.summary b { font-family: var(--f-display); font-size: 18px; }
+.summary .dot { color: var(--line); }
+.summary .arrow { color: var(--muted); }
+.summary .skipped { color: var(--line); text-decoration: line-through; }
+.start {
+  width: 100%; min-height: 64px; border: 0; border-radius: 12px; cursor: pointer;
+  background: var(--ink); color: var(--paper);
+  font-family: var(--f-display); font-weight: 700; font-size: 22px; letter-spacing: 0.01em;
+}
+.start:active { transform: translateY(1px); }
+.hint { margin: 0; color: var(--muted); font-size: 13px; text-align: center; }
+.hint kbd {
+  font-family: var(--f-digits); font-size: 12px; padding: 1px 6px;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--chip);
+}
+@media (hover: none) { .hint { display: none; } }
+@media (max-width: 480px) {
+  .seg label { min-height: 64px; padding: 10px; }
+  .seg .sub { font-size: 12px; }
+}
+/* Short, wide screens (11" iPad in landscape, laptops): the whole setup fits on one screen. */
+@media (min-width: 1000px) and (max-height: 900px) {
+  .setup { padding-block: 14px; }
+  .setup-inner { max-width: 1100px; gap: 18px; }
+  .task-tabs a { padding: 6px 20px; font-size: 16px; }
+  .setup-head { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; }
+  .brand-row { display: contents; }
+  .lockup-setup { grid-column: 1; grid-row: 1; }
+  .head-text { grid-column: 2; grid-row: 1; }
+  .cube-logo { grid-column: 3; grid-row: 1; width: 44px; }
+  .lockup-setup .lk-srl { width: 116px; }
+  .lockup-setup .lk-eth { width: 100px; }
+  .setup h1 { font-size: 26px; }
+  form { gap: 16px; }
+  .field { gap: 6px; }
+  .seg label { min-height: 60px; padding: 8px 10px; }
+  .seg-teams { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .summary { padding: 8px 16px; }
+  .start { min-height: 56px; }
+}
+
+/* ---------- Run screen ---------- */
+.run {
+  height: 100%;
+  display: grid;
+  grid-template-rows: 25% auto minmax(0, 1fr) auto;
+  background: var(--paper);
+}
+.band-team {
+  display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden;
+  padding-block: 2vh;
+  padding-left: max(16px, env(safe-area-inset-left, 0px), 3vw);
+  padding-right: max(16px, env(safe-area-inset-right, 0px), 3vw);
+  background: var(--paper); color: var(--ink);
+  border-bottom: 3px solid var(--ink);
+}
+.team-name {
+  margin: 0; display: inline-block; white-space: nowrap; text-align: center;
+  font-family: var(--f-display); font-weight: 700; line-height: 1.05; letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.band-task {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 16px;
+  padding-block: 2.2vh;
+  padding-left: max(16px, env(safe-area-inset-left, 0px), 3vw);
+  padding-right: max(16px, env(safe-area-inset-right, 0px), 3vw);
+  border-bottom: 1px solid var(--line);
+}
+.task { display: grid; gap: 2px; min-width: 0; }
+.task.right { text-align: right; justify-items: end; justify-self: end; }
+.lockup-run { align-self: center; justify-self: center; }
+.lockup-run .lk-srl { width: clamp(96px, 11vw, 160px); }
+.lockup-run .lk-eth { width: clamp(84px, 9.5vw, 136px); }
+@media (max-width: 700px) { .lockup-run { display: none; } .band-task { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.task .tag {
+  font-size: clamp(12px, 1.6vh, 16px); font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+}
+.task .val {
+  font-family: var(--f-display); font-weight: 700; line-height: 1;
+  font-size: clamp(26px, 5.5vh, 64px);
+}
+.task .val.next { color: var(--muted); font-size: clamp(20px, 4vh, 46px); }
+.task .name { font-size: clamp(14px, 2.2vh, 24px); color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.band-timer {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2vh; min-height: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  transition: background-color .25s, color .25s;
+}
+.digits {
+  font-family: var(--f-digits); font-weight: 700; line-height: 0.95;
+  font-size: min(27vw, 34vh); font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+  color: var(--ink); transition: color .25s;
+}
+.status {
+  font-size: clamp(14px, 2.4vh, 26px); font-weight: 600; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
+}
+/* Three-part bar: one segment per stage, each as wide as its share of the session. */
+.stages { display: flex; gap: 8px; width: min(88vw, 1100px); }
+.stage { display: grid; gap: 6px; min-width: 0; }
+.stage .bar { height: clamp(8px, 1.4vh, 14px); background: var(--chip); border-radius: 99px; overflow: hidden; }
+.stage .fill { height: 100%; width: 0%; background: var(--accent); border-radius: inherit; }
+.stage .lbl {
+  font-size: clamp(11px, 1.5vh, 15px); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--line); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.stage.past .lbl { color: var(--muted); }
+.stage.past .fill { background: var(--muted); }
+.stage.current .lbl { color: var(--ink); }
+
+.run.swap .digits { color: var(--accent); }
+.run.warn .digits { color: var(--warn); }
+.run.warn .stage.current .fill { background: var(--warn); }
+.run.stop .digits { color: var(--stop); }
+.run.stop .stage.current .fill { background: var(--stop); }
+.run.paused .digits { opacity: 0.35; }
+.run.done .band-timer { background: var(--stop); }
+.run.done .digits, .run.done .status, .run.done .stage .lbl { color: var(--stop-ink); opacity: 1; }
+.run.done .stage .bar { background: rgba(255,255,255,0.3); }
+.run.done .stage .fill { background: var(--stop-ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .run.paused .digits { animation: blink 1.6s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: 0.12; } }
+}
+
+.controls {
+  padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  border-top: 1px solid var(--line); background: var(--paper);
+}
+.controls .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.controls button {
+  min-height: 44px; padding: 8px 18px; border-radius: 99px; cursor: pointer;
+  border: 1.5px solid var(--line); background: var(--paper); color: var(--ink);
+  font-weight: 600; font-size: 15px;
+}
+.controls button:hover { border-color: var(--muted); }
+.controls button.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.controls button.armed { background: var(--stop); color: var(--stop-ink); border-color: var(--stop); }
+</style>
+</head>
+<body>
+
+<!-- ============ SETUP ============ -->
+<main id="setup" class="setup">
+  <div class="setup-inner">
+    <nav class="task-tabs" aria-label="Task">
+      <div class="tabs">
+        <a href="task1.html">Task 1</a>
+        <a href="task2.html">Task 2</a>
+        <a href="taskx.html" aria-current="page">Task X</a>
+      </div>
+    </nav>
+    <header class="setup-head">
+      <div class="brand-row">
+        <div class="lockup lockup-setup">
+          <img class="lk-srl" src="assets/srl-logo.png" alt="Soft Robotics Laboratory">
+          <span class="sep" aria-hidden="true"></span>
+          <img class="lk-eth" src="assets/eth-logo.png" alt="ETH Zürich">
+        </div>
+        <img class="cube-logo" src="assets/hand-cube.png" alt="Real World Robotics">
+      </div>
+      <div class="head-text">
+        <h1><span class="hl-main">Real World Robotics</span><span class="hl-sep"> – </span><span class="hl-sub">Task X Showcase Day</span></h1>
+      </div>
+    </header>
+
+    <form id="setupForm" novalidate>
+      <fieldset class="field">
+        <legend class="label">Team</legend>
+        <div class="seg seg-teams">
+          <input type="radio" name="team" id="tmSKIN" value="SKIN">
+          <label for="tmSKIN"><span class="big">SKIN</span></label>
+          <input type="radio" name="team" id="tmEVOLVE" value="EVOLVE">
+          <label for="tmEVOLVE"><span class="big">EVOLVE</span></label>
+          <input type="radio" name="team" id="tmRWRUMI" value="RWRUMI">
+          <label for="tmRWRUMI"><span class="big">RWRUMI</span></label>
+          <input type="radio" name="team" id="tmIMITATE" value="IMITATE">
+          <label for="tmIMITATE"><span class="big">IMITATE</span></label>
+          <input type="radio" name="team" id="tmFAST" value="FAST">
+          <label for="tmFAST"><span class="big">FAST</span></label>
+          <input type="radio" name="team" id="tmCROSS" value="CROSS">
+          <label for="tmCROSS"><span class="big">CROSS</span></label>
+        </div>
+        <p class="error" id="teamError" hidden>Pick a team to start.</p>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend class="label">Start from</legend>
+        <div class="seg">
+          <input type="radio" name="from" id="fr0" value="0" checked>
+          <label for="fr0"><span class="big word">Swap</span><span class="sub">5 min · demo changeover</span></label>
+          <input type="radio" name="from" id="fr1" value="1">
+          <label for="fr1"><span class="big word">Presentation</span><span class="sub">10 min</span></label>
+          <input type="radio" name="from" id="fr2" value="2">
+          <label for="fr2"><span class="big word">Q&amp;A</span><span class="sub">5 min</span></label>
+        </div>
+      </fieldset>
+
+      <div class="summary" aria-live="polite" id="summary"></div>
+
+      <button type="submit" class="start" id="startBtn">Start</button>
+      <p class="hint">On the run screen: <kbd>P</kbd> pause/resume · <kbd>R</kbd> restart stage · <kbd>N</kbd> next stage · <kbd>E</kbd> edit setup · <kbd>F</kbd> fullscreen</p>
+    </form>
+  </div>
+</main>
+
+<!-- ============ RUN SCREEN ============ -->
+<section id="run" class="run" hidden>
+  <div class="band-team" id="teamBand"><h2 id="dTeam" class="team-name">Team</h2></div>
+
+  <div class="band-task">
+    <div class="task">
+      <span class="tag">Now</span>
+      <span class="val" id="dStage">Swap</span>
+      <span class="name" id="dStageNo">Stage 1 of 3</span>
+    </div>
+    <div class="lockup lockup-run">
+      <img class="lk-srl" src="assets/srl-logo.png" alt="Soft Robotics Laboratory">
+      <span class="sep" aria-hidden="true"></span>
+      <img class="lk-eth" src="assets/eth-logo.png" alt="ETH Zürich">
+    </div>
+    <div class="task right">
+      <span class="tag">Up next</span>
+      <span class="val next" id="dNext">Presentation</span>
+      <span class="name" id="dNextDur">10 min</span>
+    </div>
+  </div>
+
+  <div class="band-timer">
+    <div class="digits" id="dTime" role="timer" aria-live="off">05:00</div>
+    <div class="status" id="dStatus">Running</div>
+    <div class="stages" id="dStages" aria-hidden="true"></div>
+  </div>
+
+  <div class="controls">
+    <nav class="buttons" aria-label="Run controls">
+      <button type="button" id="bPause" class="primary">Pause</button>
+      <button type="button" id="bRestart">Restart stage</button>
+      <button type="button" id="bNext">Next stage</button>
+      <button type="button" id="bEdit">Edit setup</button>
+      <button type="button" id="bSound">Sound on</button>
+      <button type="button" id="bFs">Fullscreen</button>
+    </nav>
+  </div>
+</section>
+
+<script>
+(() => {
+  // The session: each stage starts by itself when the one before ends.
+  // status = what the screen says while the stage runs.
+  const STAGES = [
+    { name: "Swap", ms: 5 * 60000, status: "Demo swap · presentation next" },
+    { name: "Presentation", ms: 10 * 60000, status: "Running" },
+    { name: "Q&A", ms: 5 * 60000, status: "Running" },
+  ];
+  const LAST = STAGES.length - 1;
+  // Orange / red in the last minute / 30 s of each stage.
+  const WARN_MS = 60000, STOP_MS = 30000;
+  const $ = (id) => document.getElementById(id);
+  const form = $("setupForm"), setup = $("setup"), run = $("run");
+
+  const S = { team: "", stage: 0, remaining: STAGES[0].ms, endAt: 0, running: false, done: false };
+  let ticker = 0, audio = null, wakeLock = null, sound = true;
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  // ---------- helpers ----------
+  const two = (n) => String(n).padStart(2, "0");
+  const fmt = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return two(Math.floor(s / 60)) + ":" + two(s % 60); };
+  const minLabel = (ms) => { const t = Math.round(ms / 1000), m = Math.floor(t / 60), s = t % 60; return !m ? `${s} s` : s ? `${m}:${two(s)} min` : `${m} min`; };
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+  // ---------- setup ----------
+  const teamNow = () => { const el = form.querySelector('input[name="team"]:checked'); return el ? el.value : ""; };
+  const fromNow = () => Number(form.querySelector('input[name="from"]:checked').value);
+  const setRadio = (name, v) => { const el = form.querySelector(`input[name="${name}"][value="${v}"]`); if (el) el.checked = true; };
+
+  function updateSummary() {
+    const t = teamNow(), from = fromNow();
+    const parts = STAGES.map((st, i) =>
+      `<span class="${i < from ? "skipped" : ""}">${esc(st.name)} ${fmt(st.ms)}</span>`).join('<span class="arrow">→</span>');
+    $("summary").innerHTML = `<b>${esc(t || "No team yet")}</b><span class="dot">●</span>${parts}`;
+    $("startBtn").textContent = from === 0 ? "Start swap" : "Start " + STAGES[from].name.toLowerCase();
+    if (t) $("teamError").hidden = true;
+  }
+  form.addEventListener("input", updateSummary);
+  form.addEventListener("change", updateSummary);
+
+  const saved = store.get("rwr-timer-tx-team");
+  if (saved) setRadio("team", saved);
+  updateSummary();
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const team = teamNow();
+    if (!team) { $("teamError").hidden = false; form.querySelector('input[name="team"]').focus(); return; }
+    S.team = team;
+    store.set("rwr-timer-tx-team", team);
+    unlockAudio();
+    showRun();
+    startStage(fromNow());
+  });
+
+  // ---------- run screen ----------
+  // Stage bar: one segment per stage, sized by its length.
+  $("dStages").innerHTML = STAGES.map((st) =>
+    `<div class="stage" style="flex:${st.ms}"><div class="bar"><div class="fill"></div></div><div class="lbl">${esc(st.name)}</div></div>`).join("");
+  const stageEls = [...$("dStages").children];
+
+  function showRun() {
+    $("dTeam").textContent = S.team;
+    setup.hidden = true; run.hidden = false;
+    enterFullscreen();
+    requestWake();
+    fitTeam();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTeam);
+  }
+
+  function showSetup() {
+    stopTicker(); S.running = false;
+    disarmAll();
+    run.hidden = true; setup.hidden = false;
+    // Offer the stage we were on as the place to pick up from.
+    setRadio("from", S.done ? 0 : S.stage); updateSummary();
+    releaseWake();
+    window.scrollTo(0, 0);
+  }
+
+  function showStageLabels() {
+    const st = STAGES[S.stage], nx = STAGES[S.stage + 1];
+    $("dStage").textContent = st.name;
+    $("dStageNo").textContent = `Stage ${S.stage + 1} of ${STAGES.length} · ${minLabel(st.ms)}`;
+    $("dNext").textContent = nx ? nx.name : "End of session";
+    $("dNextDur").textContent = nx ? minLabel(nx.ms) : "";
+    $("bNext").hidden = S.stage >= LAST;
+  }
+
+  function remainingNow() { return S.running ? S.endAt - Date.now() : S.remaining; }
+
+  function render() {
+    let rem = remainingNow();
+    // Stage over: go straight into the next one, keeping the overshoot so no time is lost.
+    if (S.running && rem <= 0 && S.stage < LAST) {
+      S.stage += 1; S.endAt += STAGES[S.stage].ms; rem = remainingNow();
+      showStageLabels();
+      beep(880, 0.22, 0); beep(1175, 0.6, 0.3);
+    }
+    if (S.running && rem <= 0) {
+      S.running = false; S.done = true; S.remaining = 0; rem = 0;
+      stopTicker(); finalBeep();
+    }
+    const st = STAGES[S.stage];
+    $("dTime").textContent = fmt(rem);
+    stageEls.forEach((el, i) => {
+      const frac = i < S.stage ? 1 : i > S.stage ? 0 : 1 - Math.max(0, rem) / st.ms;
+      el.querySelector(".fill").style.width = (Math.min(1, Math.max(0, frac)) * 100).toFixed(2) + "%";
+      el.classList.toggle("past", i < S.stage);
+      el.classList.toggle("current", i === S.stage);
+    });
+
+    run.classList.toggle("swap", S.stage === 0);
+    run.classList.toggle("done", S.done);
+    run.classList.toggle("paused", !S.running && !S.done);
+    run.classList.toggle("stop", !S.done && rem <= STOP_MS);
+    run.classList.toggle("warn", !S.done && rem > STOP_MS && rem <= WARN_MS);
+
+    $("dStatus").textContent = S.done ? "Time’s up" : !S.running ? "Paused" : st.status;
+    $("bPause").textContent = S.done ? "Restart Q&A" : S.running ? "Pause" : "Resume";
+    document.title = (S.done ? "Time’s up" : st.name + " " + fmt(rem)) + " · " + S.team;
+  }
+
+  function startTicker() { stopTicker(); ticker = setInterval(render, 100); }
+  function stopTicker() { if (ticker) clearInterval(ticker); ticker = 0; document.title = "RWR Task X Timer"; }
+
+  function startStage(i) {
+    S.stage = Math.max(0, Math.min(LAST, i)); S.done = false;
+    S.remaining = STAGES[S.stage].ms; S.endAt = Date.now() + S.remaining; S.running = true;
+    showStageLabels(); startTicker(); render();
+  }
+  function togglePause() {
+    if (S.done) { startStage(S.stage); return; }
+    if (S.running) { S.remaining = S.endAt - Date.now(); S.running = false; stopTicker(); }
+    else { S.endAt = Date.now() + S.remaining; S.running = true; startTicker(); }
+    render();
+  }
+  function nextStage() { if (S.stage < LAST) { beep(1175, 0.45, 0); startStage(S.stage + 1); } }
+
+  // Destructive buttons need a second tap while the clock is running, so a stray touch can't cut a talk short.
+  const armTimers = {};
+  function guarded(btn, label, action) {
+    btn.addEventListener("click", () => {
+      if (!S.running || btn.classList.contains("armed")) { disarm(btn, label); action(); return; }
+      btn.classList.add("armed"); btn.textContent = "Tap again";
+      armTimers[btn.id] = setTimeout(() => disarm(btn, label), 2500);
+    });
+    btn.dataset.label = label;
+  }
+  function disarm(btn, label) { clearTimeout(armTimers[btn.id]); btn.classList.remove("armed"); btn.textContent = label; }
+  function disarmAll() { run.querySelectorAll("button.armed").forEach((b) => disarm(b, b.dataset.label)); }
+
+  $("bPause").addEventListener("click", togglePause);
+  guarded($("bRestart"), "Restart stage", () => startStage(S.stage));
+  guarded($("bNext"), "Next stage", nextStage);
+  guarded($("bEdit"), "Edit setup", showSetup);
+  $("bSound").addEventListener("click", () => {
+    sound = !sound; $("bSound").textContent = sound ? "Sound on" : "Sound off";
+    if (sound) { unlockAudio(); beep(660, 0.12, 0); }
+  });
+  $("bFs").addEventListener("click", () => (isFullscreen() ? exitFullscreen() : enterFullscreen()));
+  run.querySelectorAll(".controls button").forEach((b) => b.addEventListener("click", () => b.blur()));
+
+  document.addEventListener("keydown", (e) => {
+    if (run.hidden || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k === "p") togglePause();
+    else if (k === "r") startStage(S.stage);
+    else if (k === "n") nextStage();
+    else if (k === "e") showSetup();
+    else if (k === "f") isFullscreen() ? exitFullscreen() : enterFullscreen();
+  });
+
+  // ---------- fit the team name into the top 25% ----------
+  function fitTeam() {
+    if (run.hidden) return;
+    const el = $("dTeam"), box = $("teamBand"), cs = getComputedStyle(box);
+    const W = Math.floor(box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+    const H = Math.floor(box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom));
+    if (W <= 0 || H <= 0) return;
+    let lo = 8, hi = Math.max(9, H);
+    el.style.whiteSpace = "nowrap"; el.style.width = "auto";
+    for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; el.style.fontSize = mid + "px"; (el.offsetWidth <= W && el.offsetHeight <= H) ? (lo = mid) : (hi = mid); }
+    el.style.fontSize = Math.floor(lo) + "px";
+  }
+  let rt = 0;
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(fitTeam, 60); });
+
+  // ---------- fullscreen, wake lock, audio (all optional) ----------
+  const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function enterFullscreen() {
+    const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
+    if (!f || isFullscreen()) return;
+    try { const p = f.call(d); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  }
+  function exitFullscreen() {
+    const f = document.exitFullscreen || document.webkitExitFullscreen;
+    try { const p = f && f.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  }
+  if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $("bFs").hidden = true;
+  ["fullscreenchange", "webkitfullscreenchange"].forEach((ev) =>
+    document.addEventListener(ev, () => { $("bFs").textContent = isFullscreen() ? "Exit fullscreen" : "Fullscreen"; setTimeout(fitTeam, 80); }));
+
+  async function requestWake() {
+    try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch (e) { wakeLock = null; }
+  }
+  function releaseWake() { try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null; }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !run.hidden) { requestWake(); render(); }
+  });
+
+  function unlockAudio() {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+    } catch (e) { audio = null; }
+  }
+  function beep(freq, dur, at) {
+    if (!audio || !sound) return;
+    const t = audio.currentTime + at, o = audio.createOscillator(), g = audio.createGain();
+    o.type = "square"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.25, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function finalBeep() { beep(880, 0.22, 0); beep(880, 0.22, 0.35); beep(880, 0.22, 0.7); beep(1175, 0.7, 1.05); }
+})();
+</script>
+</body>
+</html>
