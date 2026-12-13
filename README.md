@@ -36,4 +36,4 @@ Full-screen run timer for the Real World Robotics Task 1 Showcase Day.
 | E | Edit setup |
 | F | Fullscreen |
 
-Static pages with images in `assets/`. There is no build step: `task1.html`, `task2.html` and `taskx.html` are the task timers (switch with the tabs at the top; Task X runs swap 5 min → presentation 10 min → Q&A 5 min), and `index.html` opens Task 2.
+Static pages with images in `assets/`. There is no build step: `task1.html`, `task2.html` and `taskx.html` are the task timers (switch with the tabs at the top; Task X runs swap 5 min → presentation 10 min → Q&A 5 min), and `index.html` opens Task X.
